@@ -17,7 +17,7 @@ LIST_KEYS = "bxsm"
 HELP = "\n".join([
     "You are a broke runner in an open city. Go anywhere, do anything.",
     "",
-    "TIME: each day has 16 hours. Travel, hacking, hunting, gigs and exploring cost hours. Sleep ends the day: compute, agents, ventures and bills all run overnight.",
+    "TIME: each day has 16 hours. Travel, hacking, hunting, gigs and exploring cost hours. Sleep ends the day: compute, agents, robots, ventures and bills all run overnight.",
     "",
     "MONEY: crime pays HOT crypto. Rent, API tokens, coins and ventures need CLEAN creds. Wash hot money at Crane 9 (Docks), the Black Bazaar (Undercity), or buy shells in the Spire.",
     "",
@@ -608,7 +608,7 @@ class UI:
                         "Loot, people, trouble, secrets."),
                     Row(f"[B] Job board{f'  ({ready} ready)' if ready else ''}", "jobs", True,
                         "Gigs, couriers, contracts and exploit orders.", green() if ready else 0),
-                    Row("[D] Cyberdeck ▸", "deck", True, "Compute, LLMs, agents, bounties, coins, safehouse."),
+                    Row("[D] Cyberdeck ▸", "deck", True, "Compute, LLMs, agents, robots, coins, safehouse."),
                     Row("[M] City map ▸", "map", True, "Go somewhere else."),
                     Row("[C] Character & story", "sheet", True, D.STORY_HINTS[g.chapter][:77]),
                     Row("[Z] SLEEP ▶▶ end the day", "sleep", True,

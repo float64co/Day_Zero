@@ -140,6 +140,7 @@ class UITests(unittest.TestCase):
             u.hq()
         self.assertEqual(str(stop.exception), "")
         self.assertEqual(game.ending, "zero")
+        self.assertTrue(game.robots, "the pilot should have bought or hijacked robots through the menus")
 
     def test_autoplay_entry_is_secret_and_spares_the_save(self):
         self.assertFalse(ui.UI(FakeScreen([])).secret)

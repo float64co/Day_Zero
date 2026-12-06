@@ -534,6 +534,7 @@ class World:
         self.run_compute(report)
         self.run_agents(report)
         self.run_businesses(report)
+        self.run_robots(report)
         self.run_backdoors(report)
         self.run_bills(report)
         self.run_debt(report)
@@ -637,6 +638,40 @@ class World:
             report.append(f"Alpha trader: {'+' if totals['trader'] > 0 else ''}{money(totals['trader'])} on paper")
         if starved:
             report.append(f"{starved} agent(s) idle: out of {D.MODEL[self.model].name} tokens")
+
+    def run_robots(self, report):
+        if not self.robots:
+            return
+        clean = hot = broke = 0
+        heat = 0.0
+        for key, n in self.robots.items():
+            t, v = self.split_robot(key)
+            robot, ver = D.ROBOT[t], D.ROBOT_VERSIONS[v]
+            down = self.robots_broken.get(key, 0)
+            for _ in range(n - down):
+                if self.rng.random() < ver.fail:
+                    down += 1
+                    broke += 1
+                    continue
+                pay = int(self.robot_income(t, v) * self.rng.uniform(0.85, 1.15))
+                if robot.kind == "hot":
+                    hot += pay
+                    heat += robot.heat
+                else:
+                    clean += pay
+            if down:
+                self.robots_broken[key] = down
+        if clean:
+            self.earn(clean)
+        if hot:
+            self.earn(hot, dirty=True)
+            self.add_heat(min(3.0, heat) * (1 - 0.03 * self.skills["net"]))
+        if clean or hot:
+            report.append("Robots: " + ", ".join(
+                f"+{money(v)} {name}" for v, name in ((clean, "clean"), (hot, "hot")) if v))
+        if broke:
+            report.append(f"{broke} robot(s) broke down. {self.robots_down()} awaiting repair "
+                          f"({money(self.robot_repair_cost())}).")
 
     def run_businesses(self, report):
         income = self.venture_income()

@@ -226,6 +226,31 @@ AGENTS = [
 ]
 AGENT = {a.key: a for a in AGENTS}
 
+# ------------------------------------------------------------------- robots
+RobotType = namedtuple("RobotType", "key name kind price rate rank heat desc")
+RobotVer = namedtuple("RobotVer", "name fail price income")
+ROBOTS = [
+    RobotType("busker", "Busker Bot", "clean", 1_200, 0.033, 1, 0.0, "Dances for tips. Legit. Mostly."),
+    RobotType("mule", "Courier Mule", "hot", 2_000, 0.045, 1, 0.15, "Carries parcels nobody asks about."),
+    RobotType("clerk", "Night Clerk", "clean", 15_000, 0.034, 2, 0.0, "Staffs a 24h kiosk. Never sleeps, never talks."),
+    RobotType("enforcer", "Debt Enforcer", "hot", 45_000, 0.046, 3, 0.35, "Collects. Politely, then not."),
+    RobotType("fixer", "Fixer Droid", "clean", 320_000, 0.035, 4, 0.0, "Repairs gear across the sprawl on contract."),
+    RobotType("infil", "Infiltrator", "hot", 2_400_000, 0.047, 5, 0.3, "Walks into places, walks out with things."),
+    RobotType("concierge", "Concierge Companion", "clean", 28_000_000, 0.036, 6, 0.0,
+              "Charming. Runs a very exclusive membership."),
+]
+ROBOT = {r.key: r for r in ROBOTS}
+# Each version of a robot costs more, earns more and breaks down less often.
+ROBOT_VERSIONS = [
+    RobotVer("Mk I", 0.30, 1.0, 1.0),
+    RobotVer("Mk II", 0.18, 2.0, 1.8),
+    RobotVer("Mk III", 0.09, 3.6, 3.2),
+    RobotVer("Mk IV", 0.035, 6.0, 5.5),
+]
+ROBOT_REPAIR = 0.06          # of a robot's price, per breakdown
+ROBOT_RESALE = 0.5
+ROBOT_HIJACK_KINDS = ("corp", "ailab", "syndicate", "bank", "exchange", "telco")
+
 # ------------------------------------------------------------------- crypto
 Coin = namedtuple("Coin", "key name base vol drift desc")
 COINS = [

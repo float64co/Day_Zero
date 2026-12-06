@@ -401,6 +401,42 @@ def agents(g):
     return "AGENT SWARM", intro, out, "Enter spawn one  X kill one  Esc/Bksp back"
 
 
+def robots(g):
+    out = []
+    for r in D.ROBOTS:
+        have = sum(n for k, n in g.robots.items() if k.startswith(r.key + ":"))
+        down = sum(n for k, n in g.robots_broken.items() if k.startswith(r.key + ":"))
+        tail = f"x{have}" + (f" ({down} down)" if down else "")
+        out.append(Opt(f"robot:{r.key}", f"{r.name:<22}{r.kind:<6}from {money(r.price):>8}  {tail}",
+                       f"{r.desc} Needs rank {D.RANKS[r.rank][0]}.", True, open=f"robot:{r.key}"))
+    cost = g.robot_repair_cost()
+    out.append(Opt("repair", f"Repair broken robots  x{g.robots_down()}  {money(cost)}",
+                   "Downed robots earn nothing until fixed.", bool(g.robots_broken) and g.funds >= cost,
+                   run=g.repair_robots))
+    nightly = sum(g.robot_income(*g.split_robot(k)) * (n - g.robots_broken.get(k, 0)) for k, n in g.robots.items())
+    intro = [f"Bays {g.robots_owned()}/{g.robot_slots()} (more with rank).  Working: "
+             f"{g.robots_owned() - g.robots_down()}.  Expect about {money(nightly)} a night, less breakdowns.",
+             "Hot robots pay hot crypto and add heat. Buy here or hijack them from corporate networks."]
+    return "ROBOT FLEET", intro, out, "Enter open  Esc/Bksp back"
+
+
+def robot_models(g, rkey):
+    r = D.ROBOT[rkey]
+    out = []
+    for v, ver in enumerate(D.ROBOT_VERSIONS):
+        key = f"{rkey}:{v}"
+        label, ok = price(g.robot_price(rkey, v), g, True, g.robot_rank(rkey, v))
+        ok = ok and g.robots_owned() < g.robot_slots()
+        out.append(Opt(f"model:{key}", f"{ver.name:<7}{label:>10}  fails {ver.fail:>5.1%}  "
+                       f"earns {money(g.robot_income(rkey, v)):>7}/night  own {g.robots.get(key, 0)}",
+                       f"{r.kind.title()} money. Sells for {money(g.robot_price(rkey, v) * D.ROBOT_RESALE)}.  X sell one.",
+                       ok, run=lambda r=rkey, v=v: g.buy_robot(r, v),
+                       keys={"x": lambda r=rkey, v=v: g.sell_robot(r, v)}))
+    intro = [f"{r.name}: {r.desc}", f"Bays {g.robots_owned()}/{g.robot_slots()}. A breakdown costs "
+             f"{D.ROBOT_REPAIR:.0%} of the price to fix."]
+    return r.name.upper(), intro, out, "Enter buy  X sell one  Esc/Bksp back"
+
+
 def crypto(g):
     out = []
     for c in D.COINS:
@@ -506,6 +542,8 @@ def deck(g):
         ("agents", f"Agent swarm        {g.agents_running()}/{g.agent_slots()} running",
          "LLM agents that work while you sleep."),
         ("bounties", f"Bug bounties       hunt from anywhere, {D.HUNT_HOURS}h", "Legal money. Mostly."),
+        ("robots", f"Robot fleet        {g.robots_owned() - g.robots_down()}/{g.robots_owned()} working",
+         "Humanoid robots that earn clean or hot money overnight."),
         ("crypto", f"Coin exchange      portfolio {money(g.coin_value())}", "Speculate, or cash out mined coin."),
         ("safehouse", f"Safehouse          {D.HOMES[g.home].name}", "Move somewhere with more rig slots."),
         ("vault", f"Vault              {bugs}", "Your bugs, dumps and pending ransoms."),
@@ -521,12 +559,14 @@ def deck(g):
 
 
 LISTS = {"deck": deck, "safehouse": safehouse, "compute": compute, "models": models, "agents": agents,
-         "crypto": crypto, "bounties": bounties, "jobs": jobs, "scan": scan}
-DECK_SCREENS = ("compute", "models", "agents", "safehouse", "crypto", "bounties")
+         "robots": robots, "crypto": crypto, "bounties": bounties, "jobs": jobs, "scan": scan}
+DECK_SCREENS = ("compute", "models", "agents", "robots", "safehouse", "crypto", "bounties")
 
 
 def listing(g, screen):
     """(title, intro lines, options, key help) for any list screen."""
     if screen.startswith("v:"):
         return venue(g, screen[2:])
+    if screen.startswith("robot:"):
+        return robot_models(g, screen[6:])
     return LISTS[screen](g)

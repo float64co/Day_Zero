@@ -23,6 +23,8 @@ def route(screen):
     """(screen, row) steps from headquarters to `screen`."""
     if screen == "deck":
         return [("hq", "deck")]
+    if screen.startswith("robot:"):
+        return [("hq", "deck"), ("deck", "robots"), ("robots", screen)]
     if screen in DECK_SCREENS:
         return [("hq", "deck"), ("deck", screen)]
     return [("hq", screen)]

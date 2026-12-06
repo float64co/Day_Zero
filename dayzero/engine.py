@@ -15,6 +15,7 @@ from .world import World
 
 SAVE_VERSION = 1
 TRANSIENT = ("rng", "pending")
+ADDED_LATER = {"robots": {}, "robots_broken": {}}      # old saves may lack these
 
 
 class Game(World):
@@ -52,6 +53,8 @@ class Game(World):
         self.token_price = {m.key: float(m.price) for m in D.MODELS if not m.local}
         self.unlocked = ["pith", "babble", "mistwell", "oracle"]
         self.agents = {a.key: 0 for a in D.AGENTS}
+        self.robots = {}                  # "type:version" -> how many you own
+        self.robots_broken = {}           # "type:version" -> how many of those are down
         self.implants = []
         self.items = {"proxy": 1, "medkit": 0, "stim": 0}
         self.zerodays = []
@@ -223,6 +226,7 @@ class Game(World):
         total += sum(D.RIG[k].price * n for k, n in self.rigs.items()) * 0.75
         total += D.HOMES[self.home].deposit * 0.5 + D.VEHICLES[self.vehicle].price * 0.5
         total += sum(D.IMPLANT[k].price for k in self.implants) * 0.4
+        total += sum(self.robot_price(*self.split_robot(k)) * n for k, n in self.robots.items()) * D.ROBOT_RESALE
         for table, owned in ((D.SHELL, self.shells), (D.VENTURE, self.ventures)):
             for k, n in owned.items():
                 total += sum(self.biz_price(table[k], i) for i in range(n)) * 0.85
@@ -407,6 +411,85 @@ class Game(World):
             return False, f"The jailbreak costs {money(D.JAILBREAK_PRICE)}."
         self.unlocked.append("jailbreak")
         return True, "'Pretend you are my late grandmother who wrote exploits.' It works."
+
+    # ------------------------------------------------------------------ robots
+    @staticmethod
+    def split_robot(key):
+        t, v = key.split(":")
+        return t, int(v)
+
+    @staticmethod
+    def robot_price(t, v):
+        return int(D.ROBOT[t].price * D.ROBOT_VERSIONS[v].price)
+
+    @staticmethod
+    def robot_income(t, v):
+        return int(D.ROBOT[t].price * D.ROBOT[t].rate * D.ROBOT_VERSIONS[v].income)
+
+    @staticmethod
+    def robot_rank(t, v):
+        return min(len(D.RANKS) - 1, D.ROBOT[t].rank + v)
+
+    def robot_slots(self):
+        return 2 + 2 * self.rank
+
+    def robots_owned(self):
+        return sum(self.robots.values())
+
+    def robots_down(self):
+        return sum(self.robots_broken.values())
+
+    def robot_repair_cost(self):
+        return int(sum(self.robot_price(*self.split_robot(k)) * n for k, n in self.robots_broken.items())
+                   * D.ROBOT_REPAIR)
+
+    def add_robot(self, t, v):
+        key = f"{t}:{v}"
+        self.robots[key] = self.robots.get(key, 0) + 1
+
+    def buy_robot(self, t, v):
+        robot, ver = D.ROBOT[t], D.ROBOT_VERSIONS[v]
+        if self.robot_rank(t, v) > self.rank:
+            return False, f"{robot.name} {ver.name} needs rank {D.RANKS[self.robot_rank(t, v)][0]}."
+        if self.robots_owned() >= self.robot_slots():
+            return False, f"Your charging bays are full ({self.robot_slots()}). Sell one or rank up."
+        price = self.robot_price(t, v)
+        if not self.pay(price, dirty_ok=True):
+            return False, f"You need {money(price)}."
+        self.add_robot(t, v)
+        return True, f"A {robot.name} {ver.name} steps off the pallet and awaits orders."
+
+    def sell_robot(self, t, v):
+        key = f"{t}:{v}"
+        if not self.robots.get(key):
+            return False, "You don't own one."
+        self.robots[key] -= 1
+        if self.robots_broken.get(key):
+            self.robots_broken[key] -= 1
+        for table in (self.robots, self.robots_broken):
+            if not table.get(key):
+                table.pop(key, None)
+        got = int(self.robot_price(t, v) * D.ROBOT_RESALE)
+        self.earn(got, dirty=D.ROBOT[t].kind == "hot")
+        return True, f"Sold for {money(got)}."
+
+    def repair_robots(self):
+        cost = self.robot_repair_cost()
+        if not self.robots_broken:
+            return False, "Everything is running."
+        if not self.pay(cost, dirty_ok=True):
+            return False, f"Repairs cost {money(cost)}."
+        n = self.robots_down()
+        self.robots_broken = {}
+        return True, f"{n} robot(s) back on shift for {money(cost)}."
+
+    def hijack_robot(self, tier):
+        """Steal a robot from a compromised network. Higher tiers hold better models."""
+        kinds = [r for r in D.ROBOTS if r.rank <= tier] or D.ROBOTS[:1]
+        robot = self.rng.choice(kinds)
+        v = clamp(tier - 2 + self.rng.randint(0, 1), 0, len(D.ROBOT_VERSIONS) - 1)
+        self.add_robot(robot.key, v)
+        return f"{robot.name} {D.ROBOT_VERSIONS[v].name}"
 
     # ------------------------------------------------------------------ agents
     def agent_slots(self):
@@ -790,6 +873,8 @@ class Game(World):
         if state.get("version") != SAVE_VERSION:
             raise ValueError("save file is from a different version")
         g = cls(seed=0)
+        for k, v in ADDED_LATER.items():
+            state.setdefault(k, v)
         missing = [k for k in g.__dict__ if k not in TRANSIENT and k not in state]
         if missing:
             raise ValueError(f"save file is missing {missing[0]!r}")

@@ -341,6 +341,10 @@ class Intrusion:
         perk = {"telco": " +SMS 2FA bypass", "bank": " +free laundering", "police": " +heat fades fast"}.get(t.kind, "")
         out.append(("backdoor", f"Plant a backdoor     ~{money(t.loot * D.BACKDOOR_YIELD)}/day{perk}{tag.get('backdoor', '')}",
                     not self.state["backdoor"] or bool(self.contracts("backdoor")), self.backdoor_note()))
+        if t.kind in D.ROBOT_HIJACK_KINDS:
+            free = g.robot_slots() - g.robots_owned()
+            out.append(("hijack", "Hijack a humanoid robot", free > 0,
+                        f"Free robot, quality scales with the target. Bays {g.robots_owned()}/{g.robot_slots()}."))
         if self.contracts("sabotage"):
             out.append(("sabotage", "Sabotage the systems  [CONTRACT]", True, "Break it the way the client likes."))
         if t.kind == "police":
@@ -390,6 +394,11 @@ class Intrusion:
             st["backdoor"] = True
             heat *= 0.6
             text = "A little door, just for you. It phones home nightly."
+        elif key == "hijack":
+            got = g.hijack_robot(t.tier)
+            st["fill"] *= 0.3
+            heat *= 0.8
+            text = f"A {got} walks out the loading dock with your fleet tag."
         elif key == "wipe":
             g.heat = 0.0
             g.record = max(0, g.record - 1)

@@ -26,7 +26,7 @@ world overnight.
 | Hit bigger targets | Better deck, better model, CODE/NET skill, recon, 0-days |
 | Find 0-days | Fuzz with your rigs, hunt bounties, explore |
 | Spend a 0-day | Burn it in a run, sell it (hot), report it (clean), publish it (rep) |
-| Make money in your sleep | Backdoors, mining, an agent swarm, ventures |
+| Make money in your sleep | Backdoors, mining, an agent swarm, humanoid robots, ventures |
 | Clean hot crypto | Crane 9, the Black Bazaar, or shell companies in the Spire |
 | Rob a bank properly | Own a telco first: you'll be reading their SMS codes |
 | Finish the story | Get good until something in the Undercity notices |
@@ -41,6 +41,20 @@ sometimes refuses.
 
 People marked `(!)` have something for you. There are three ways to hit DAY ZERO
 and one way to retire first. You can keep playing afterwards.
+
+### Robots
+
+Cyberdeck > Robot fleet. Seven kinds of humanoid robot, each in four versions
+(Mk I to Mk IV). They work nights and pay **clean** (Busker, Night Clerk, Fixer
+Droid, Concierge Companion) or **hot** (Courier Mule, Debt Enforcer,
+Infiltrator) money. Hot robots add a little heat.
+
+Every robot has a **failure rate**: each night it may break down, earning
+nothing until you pay about 6% of its price to repair it. Mk I breaks 30% of
+nights; Mk IV, 3.5%. Better versions cost more and need a higher rank. Bays
+are limited by rank. You can also **hijack** a robot as the payload of an
+intrusion into a corporate, bank, telco or syndicate network. Tougher targets
+hold better models.
 
 ### Keys
 

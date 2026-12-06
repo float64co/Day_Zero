@@ -80,6 +80,8 @@ def payload_choice(g, run):
             return job["payload"]
     if "wipe" in keys and (g.heat > 35 or g.record >= 2):
         return "wipe"
+    if "hijack" in keys and run.t.tier >= 3 and g.heat <= 35:
+        return "hijack"
     room = len(g.backdoors()) < g.backdoor_slots()
     if "backdoor" in keys and run.t.tier >= 2 and (room or run.t.loot > D.TARGET[g.weakest_backdoor()].loot * 1.5):
         return "backdoor"
@@ -184,6 +186,34 @@ def staff_swarm(g):
     for key in want:
         while g.agents[key] < want[key] and g.agents_running() < g.agent_slots():
             yield act("agents", f"agent:{key}")
+
+
+def robot_net(g, t, v):
+    """Expected nightly profit of one robot, after breakdowns and repairs."""
+    fail = D.ROBOT_VERSIONS[v].fail
+    income = g.robot_income(t, v) * (1 - fail) * (0.85 if D.ROBOT[t].kind == "hot" else 1.0)
+    return income - fail * D.ROBOT_REPAIR * g.robot_price(t, v)
+
+
+def manage_robots(g):
+    """Fix what is broken, then buy the best robot the budget allows (swapping out a weak one)."""
+    cost = g.robot_repair_cost()
+    if g.robots_broken and cost <= max(0, g.funds - reserve(g)):
+        yield act("robots", "repair")
+    budget = max(0, g.funds - reserve(g)) * 0.12
+    options = [(robot_net(g, r.key, v), r.key, v) for r in D.ROBOTS for v in range(len(D.ROBOT_VERSIONS))
+               if g.robot_rank(r.key, v) <= g.rank and g.robot_price(r.key, v) <= budget]
+    if not options:
+        return
+    net, t, v = max(options)
+    if g.robots_owned() >= g.robot_slots():
+        owned = [(robot_net(g, *g.split_robot(k)), k) for k in g.robots]
+        worst, key = min(owned)
+        if net < worst * 1.5:
+            return
+        wt, wv = g.split_robot(key)
+        yield act(f"robot:{wt}", f"model:{key}", "x")
+    yield act(f"robot:{t}", f"model:{t}:{v}")
 
 
 def look_after_yourself(g):
@@ -468,7 +498,7 @@ def work(g):
 def plan(g):
     while not g.dead and not g.ending:
         for chore in (desk_work, look_after_yourself, chat, move_money, shop, build_rigs, invest,
-                      finale_supplies, work, desk_work):
+                      finale_supplies, work, manage_robots, desk_work):
             if g.dead or g.ending:
                 return
             yield from chore(g)
